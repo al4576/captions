@@ -144,10 +144,80 @@
     text-align: center;
     margin-top: 0.5rem;
   }
+
+  #auth-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.82);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1.2rem;
+    z-index: 20;
+  }
+
+  #auth-card {
+    width: min(420px, 100%);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.2rem;
+  }
+
+  #auth-card h2 {
+    font-size: 1rem;
+    font-weight: 500;
+    margin-bottom: 0.7rem;
+  }
+
+  #auth-card p {
+    font-size: 0.85rem;
+    color: var(--muted);
+    line-height: 1.45;
+    margin-bottom: 0.8rem;
+  }
+
+  #auth-password {
+    width: 100%;
+    background: #111;
+    border: 1px solid var(--border);
+    color: var(--text);
+    border-radius: 8px;
+    padding: 0.65rem 0.75rem;
+    font-family: inherit;
+    font-size: 0.95rem;
+    margin-bottom: 0.6rem;
+  }
+
+  #auth-submit {
+    width: 100%;
+    height: 42px;
+    background: var(--accent);
+    color: #1a1400;
+    font-weight: 500;
+  }
+
+  #auth-error {
+    margin-top: 0.55rem;
+    min-height: 1.2em;
+    font-size: 0.8rem;
+    color: #f2a8a8;
+  }
+
 </style>
 </head>
 <body>
+<div id="auth-overlay">
+  <div id="auth-card">
+    <h2>Admin Access</h2>
+    <p>Enter the admin password to unlock caption controls.</p>
+    <input id="auth-password" type="password" autocomplete="current-password" placeholder="Password">
+    <button id="auth-submit">Unlock</button>
+    <div id="auth-error"></div>
+  </div>
+</div>
 
+<main id="admin-app" hidden>
 <div id="counter">— / —</div>
 <div id="current">loading…</div>
 <div id="next-label">Next</div>
@@ -160,74 +230,114 @@
 
 <button id="btn-reset">↺ Reset to start</button>
 <div id="hint">Space / → = next &nbsp;·&nbsp; ← = prev</div>
+</main>
 
+<script src="./local-secrets.js"></script>
 <script type="module">
   import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
   import { getDatabase, ref, set, onValue } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
 
-  // ── PASTE YOUR FIREBASE CONFIG HERE ──────────────────────────────────────
-// For Firebase JS SDK v7.20.0 and later, measurementId is optional
+  const firebaseConfig = {
+    apiKey: "AIzaSyAJoPyvEux16Sj2EcwjN2blVxItAQlUBnk",
+    authDomain: "comet-captioning.firebaseapp.com",
+    projectId: "comet-captioning",
+    storageBucket: "comet-captioning.firebasestorage.app",
+    messagingSenderId: "767071147665",
+    appId: "1:767071147665:web:bc1822bd37fd5749ce9130",
+    measurementId: "G-6CRZEN8K3T"
+  };
 
-const firebaseConfig = {
-
-  apiKey: "AIzaSyAJoPyvEux16Sj2EcwjN2blVxItAQlUBnk",
-
-  authDomain: "comet-captioning.firebaseapp.com",
-
-  projectId: "comet-captioning",
-
-  storageBucket: "comet-captioning.firebasestorage.app",
-
-  messagingSenderId: "767071147665",
-
-  appId: "1:767071147665:web:bc1822bd37fd5749ce9130",
-
-  measurementId: "G-6CRZEN8K3T"
-
-};
-  // ─────────────────────────────────────────────────────────────────────────
-
-  // ── PASTE YOUR CAPTIONS HERE (same array as index.html) ──────────────────
-  const CAPTIONS = [
-    "Your captions go here.",
-    "One line per entry.",
-    "Empty string below clears the screen.",
-    "",
-    "ACT TWO",
-    "CHARACTER: Line of dialogue.",
-  ];
-  // ─────────────────────────────────────────────────────────────────────────
+  function captionsFromDb(val) {
+    if (val == null) return [];
+    if (Array.isArray(val)) return val.map(String);
+    return Object.keys(val)
+      .sort((a, b) => Number(a) - Number(b))
+      .map((k) => String(val[k]));
+  }
 
   const app = initializeApp(firebaseConfig);
   const db = getDatabase(app);
   const indexRef = ref(db, 'captionIndex');
+  const captionsRef = ref(db, 'captions');
+  const authOverlay = document.getElementById('auth-overlay');
+  const authPasswordInput = document.getElementById('auth-password');
+  const authSubmit = document.getElementById('auth-submit');
+  const authError = document.getElementById('auth-error');
+  const adminApp = document.getElementById('admin-app');
+  const AUTH_FLAG_KEY = 'captions_admin_authed';
+  const ADMIN_PASSWORD = window.CAPTIONS_ADMIN_PASSWORD || '';
 
-  let current = 0;
+  let idx = 0;
+  let captions = [];
+  let unlocked = false;
 
-  function render(i) {
-    current = i;
-    document.getElementById('counter').textContent = `${i + 1} / ${CAPTIONS.length}`;
-    document.getElementById('current').textContent = CAPTIONS[i] ?? '';
-    document.getElementById('next').textContent = CAPTIONS[i + 1] ?? '— end —';
+  function unlock() {
+    unlocked = true;
+    sessionStorage.setItem(AUTH_FLAG_KEY, '1');
+    authOverlay.style.display = 'none';
+    adminApp.hidden = false;
   }
 
-  function go(i) {
-    i = Math.max(0, Math.min(CAPTIONS.length - 1, i));
+  function handleUnlockAttempt() {
+    if (!ADMIN_PASSWORD) {
+      authError.textContent = 'Missing admin password config.';
+      return;
+    }
+    if (authPasswordInput.value === ADMIN_PASSWORD) {
+      authError.textContent = '';
+      unlock();
+      return;
+    }
+    authError.textContent = 'Incorrect password.';
+    authPasswordInput.select();
+  }
+
+  if (sessionStorage.getItem(AUTH_FLAG_KEY) === '1') {
+    unlock();
+  }
+
+  function render() {
+    if (!unlocked) return;
+    const i = idx;
+    const n = captions.length;
+    document.getElementById('counter').textContent = n ? `${i + 1} / ${n}` : '0 / 0';
+    document.getElementById('current').textContent = captions[i] ?? (n ? '' : 'No captions in Firebase. Add a `captions` array in Realtime Database.');
+    document.getElementById('next').textContent = n ? (captions[i + 1] ?? '— end —') : '—';
+  }
+
+  function go(nextIdx) {
+    if (!unlocked) return;
+    const n = captions.length;
+    if (n === 0) return;
+    const i = Math.max(0, Math.min(n - 1, nextIdx));
     set(indexRef, i);
   }
 
-  // Listen so the UI stays in sync if another device also has admin open
-  onValue(indexRef, (snap) => render(snap.val() ?? 0));
+  onValue(captionsRef, (snap) => {
+    captions = captionsFromDb(snap.val());
+    render();
+  });
 
-  document.getElementById('btn-next').addEventListener('click', () => go(current + 1));
-  document.getElementById('btn-prev').addEventListener('click', () => go(current - 1));
+  onValue(indexRef, (snap) => {
+    idx = snap.val() ?? 0;
+    render();
+  });
+
+  document.getElementById('btn-next').addEventListener('click', () => go(idx + 1));
+  document.getElementById('btn-prev').addEventListener('click', () => go(idx - 1));
   document.getElementById('btn-reset').addEventListener('click', () => {
     if (confirm('Reset to line 1?')) go(0);
   });
 
+  authSubmit.addEventListener('click', handleUnlockAttempt);
+  authPasswordInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') handleUnlockAttempt();
+  });
+  authPasswordInput.focus();
+
   document.addEventListener('keydown', (e) => {
-    if (e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); go(current + 1); }
-    if (e.key === 'ArrowLeft')                   { e.preventDefault(); go(current - 1); }
+    if (e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); go(idx + 1); }
+    if (e.key === 'ArrowLeft') { e.preventDefault(); go(idx - 1); }
   });
 </script>
 </body>

@@ -80,38 +80,23 @@
   import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
   import { getDatabase, ref, onValue } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
 
-  // ── PASTE YOUR FIREBASE CONFIG HERE ──────────────────────────────────────
-// For Firebase JS SDK v7.20.0 and later, measurementId is optional
+  const firebaseConfig = {
+    apiKey: "AIzaSyAJoPyvEux16Sj2EcwjN2blVxItAQlUBnk",
+    authDomain: "comet-captioning.firebaseapp.com",
+    projectId: "comet-captioning",
+    storageBucket: "comet-captioning.firebasestorage.app",
+    messagingSenderId: "767071147665",
+    appId: "1:767071147665:web:bc1822bd37fd5749ce9130",
+    measurementId: "G-6CRZEN8K3T"
+  };
 
-const firebaseConfig = {
-
-  apiKey: "AIzaSyAJoPyvEux16Sj2EcwjN2blVxItAQlUBnk",
-
-  authDomain: "comet-captioning.firebaseapp.com",
-
-  projectId: "comet-captioning",
-
-  storageBucket: "comet-captioning.firebasestorage.app",
-
-  messagingSenderId: "767071147665",
-
-  appId: "1:767071147665:web:bc1822bd37fd5749ce9130",
-
-  measurementId: "G-6CRZEN8K3T"
-
-};
-  // ─────────────────────────────────────────────────────────────────────────
-
-  // ── PASTE YOUR CAPTIONS HERE ──────────────────────────────────────────────
-  const CAPTIONS = [
-    "Your captions go here.",
-    "One line per entry.",
-    "Empty string below clears the screen.",
-    "",
-    "ACT TWO",
-    "CHARACTER: Line of dialogue.",
-  ];
-  // ─────────────────────────────────────────────────────────────────────────
+  function captionsFromDb(val) {
+    if (val == null) return [];
+    if (Array.isArray(val)) return val.map(String);
+    return Object.keys(val)
+      .sort((a, b) => Number(a) - Number(b))
+      .map((k) => String(val[k]));
+  }
 
   const app = initializeApp(firebaseConfig);
   const db = getDatabase(app);
@@ -119,20 +104,35 @@ const firebaseConfig = {
   const dot = document.getElementById('dot');
   const statusText = document.getElementById('status-text');
 
+  const captionsRef = ref(db, 'captions');
   const indexRef = ref(db, 'captionIndex');
 
-  onValue(indexRef, (snapshot) => {
-    const i = snapshot.val() ?? 0;
-    const line = CAPTIONS[i] ?? '';
+  let captions = [];
+  let idx = 0;
 
+  function paint() {
+    const line = captions[idx] ?? '';
     dot.classList.add('live');
     statusText.textContent = 'live';
-
     captionEl.classList.add('flash');
     setTimeout(() => {
       captionEl.textContent = line || '';
       captionEl.classList.remove('flash');
     }, 150);
+  }
+
+  onValue(captionsRef, (snap) => {
+    captions = captionsFromDb(snap.val());
+    paint();
+  }, (err) => {
+    dot.classList.remove('live');
+    statusText.textContent = 'disconnected';
+    console.error(err);
+  });
+
+  onValue(indexRef, (snap) => {
+    idx = snap.val() ?? 0;
+    paint();
   }, (err) => {
     dot.classList.remove('live');
     statusText.textContent = 'disconnected';
