@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Caption Operator</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #111;
+    --surface: #1c1c1c;
+    --border: #2e2e2e;
+    --text: #f0ede6;
+    --muted: #666;
+    --accent: #e8c97a;
+    --next-color: rgba(240,237,230,0.35);
+  }
+
+  html, body {
+    height: 100%;
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+  }
+
+  body {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 100dvh;
+    padding: 2rem 1.5rem;
+    gap: 2rem;
+  }
+
+  #counter {
+    font-size: 0.7rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  #current {
+    font-size: clamp(1.4rem, 5vw, 2.2rem);
+    font-weight: 300;
+    text-align: center;
+    line-height: 1.45;
+    max-width: 600px;
+    min-height: 3em;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1.5rem 2rem;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    width: 100%;
+  }
+
+  #next-label {
+    font-size: 0.65rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 0.4rem;
+    text-align: center;
+  }
+
+  #next {
+    font-size: 1rem;
+    font-weight: 300;
+    color: var(--next-color);
+    text-align: center;
+    max-width: 600px;
+    width: 100%;
+    min-height: 1.5em;
+    line-height: 1.5;
+  }
+
+  .controls {
+    display: flex;
+    gap: 1rem;
+    align-items: center;
+    margin-top: 1rem;
+  }
+
+  button {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 1rem;
+    font-weight: 400;
+    border: none;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: transform 0.08s, opacity 0.08s;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+  }
+
+  button:active {
+    transform: scale(0.95);
+    opacity: 0.8;
+  }
+
+  #btn-prev {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text);
+    width: 72px;
+    height: 72px;
+    font-size: 1.6rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  #btn-next {
+    background: var(--accent);
+    color: #1a1400;
+    width: 160px;
+    height: 72px;
+    font-size: 1rem;
+    font-weight: 500;
+    letter-spacing: 0.04em;
+  }
+
+  #btn-reset {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--muted);
+    padding: 0.4rem 1rem;
+    font-size: 0.75rem;
+    letter-spacing: 0.06em;
+    margin-top: 1.5rem;
+  }
+
+  #btn-reset:hover { color: var(--text); border-color: #555; }
+
+  #hint {
+    font-size: 0.65rem;
+    color: var(--muted);
+    letter-spacing: 0.06em;
+    text-align: center;
+    margin-top: 0.5rem;
+  }
+</style>
+</head>
+<body>
+
+<div id="counter">— / —</div>
+<div id="current">loading…</div>
+<div id="next-label">Next</div>
+<div id="next"></div>
+
+<div class="controls">
+  <button id="btn-prev" title="Previous (←)">←</button>
+  <button id="btn-next" title="Next (Space / →)">Next →</button>
+</div>
+
+<button id="btn-reset">↺ Reset to start</button>
+<div id="hint">Space / → = next &nbsp;·&nbsp; ← = prev</div>
+
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+  import { getDatabase, ref, set, onValue } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
+
+  // ── PASTE YOUR FIREBASE CONFIG HERE ──────────────────────────────────────
+// For Firebase JS SDK v7.20.0 and later, measurementId is optional
+
+const firebaseConfig = {
+
+  apiKey: "AIzaSyAJoPyvEux16Sj2EcwjN2blVxItAQlUBnk",
+
+  authDomain: "comet-captioning.firebaseapp.com",
+
+  projectId: "comet-captioning",
+
+  storageBucket: "comet-captioning.firebasestorage.app",
+
+  messagingSenderId: "767071147665",
+
+  appId: "1:767071147665:web:bc1822bd37fd5749ce9130",
+
+  measurementId: "G-6CRZEN8K3T"
+
+};
+  // ─────────────────────────────────────────────────────────────────────────
+
+  // ── PASTE YOUR CAPTIONS HERE (same array as index.html) ──────────────────
+  const CAPTIONS = [
+    "Your captions go here.",
+    "One line per entry.",
+    "Empty string below clears the screen.",
+    "",
+    "ACT TWO",
+    "CHARACTER: Line of dialogue.",
+  ];
+  // ─────────────────────────────────────────────────────────────────────────
+
+  const app = initializeApp(firebaseConfig);
+  const db = getDatabase(app);
+  const indexRef = ref(db, 'captionIndex');
+
+  let current = 0;
+
+  function render(i) {
+    current = i;
+    document.getElementById('counter').textContent = `${i + 1} / ${CAPTIONS.length}`;
+    document.getElementById('current').textContent = CAPTIONS[i] ?? '';
+    document.getElementById('next').textContent = CAPTIONS[i + 1] ?? '— end —';
+  }
+
+  function go(i) {
+    i = Math.max(0, Math.min(CAPTIONS.length - 1, i));
+    set(indexRef, i);
+  }
+
+  // Listen so the UI stays in sync if another device also has admin open
+  onValue(indexRef, (snap) => render(snap.val() ?? 0));
+
+  document.getElementById('btn-next').addEventListener('click', () => go(current + 1));
+  document.getElementById('btn-prev').addEventListener('click', () => go(current - 1));
+  document.getElementById('btn-reset').addEventListener('click', () => {
+    if (confirm('Reset to line 1?')) go(0);
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); go(current + 1); }
+    if (e.key === 'ArrowLeft')                   { e.preventDefault(); go(current - 1); }
+  });
+</script>
+</body>
+</html>

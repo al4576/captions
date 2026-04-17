@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Captions</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0a0a0a;
+    --text: #f0ede6;
+    --dim: rgba(240,237,230,0.25);
+  }
+
+  html, body {
+    height: 100%;
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    overflow: hidden;
+  }
+
+  body {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 2rem;
+    min-height: 100dvh;
+  }
+
+  #caption {
+    font-size: clamp(1.5rem, 6vw, 2.8rem);
+    font-weight: 300;
+    line-height: 1.4;
+    text-align: center;
+    letter-spacing: 0.01em;
+    max-width: 680px;
+    transition: opacity 0.15s ease;
+  }
+
+  #caption.flash {
+    opacity: 0;
+  }
+
+  #status {
+    position: fixed;
+    bottom: 1.5rem;
+    right: 1.5rem;
+    font-size: 0.65rem;
+    color: var(--dim);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  #dot {
+    display: inline-block;
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: var(--dim);
+    margin-right: 5px;
+    vertical-align: middle;
+    transition: background 0.3s;
+  }
+
+  #dot.live {
+    background: #4caf7d;
+  }
+</style>
+</head>
+<body>
+
+<div id="caption">—</div>
+<div id="status"><span id="dot"></span><span id="status-text">connecting</span></div>
+
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+  import { getDatabase, ref, onValue } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
+
+  // ── PASTE YOUR FIREBASE CONFIG HERE ──────────────────────────────────────
+// For Firebase JS SDK v7.20.0 and later, measurementId is optional
+
+const firebaseConfig = {
+
+  apiKey: "AIzaSyAJoPyvEux16Sj2EcwjN2blVxItAQlUBnk",
+
+  authDomain: "comet-captioning.firebaseapp.com",
+
+  projectId: "comet-captioning",
+
+  storageBucket: "comet-captioning.firebasestorage.app",
+
+  messagingSenderId: "767071147665",
+
+  appId: "1:767071147665:web:bc1822bd37fd5749ce9130",
+
+  measurementId: "G-6CRZEN8K3T"
+
+};
+  // ─────────────────────────────────────────────────────────────────────────
+
+  // ── PASTE YOUR CAPTIONS HERE ──────────────────────────────────────────────
+  const CAPTIONS = [
+    "Your captions go here.",
+    "One line per entry.",
+    "Empty string below clears the screen.",
+    "",
+    "ACT TWO",
+    "CHARACTER: Line of dialogue.",
+  ];
+  // ─────────────────────────────────────────────────────────────────────────
+
+  const app = initializeApp(firebaseConfig);
+  const db = getDatabase(app);
+  const captionEl = document.getElementById('caption');
+  const dot = document.getElementById('dot');
+  const statusText = document.getElementById('status-text');
+
+  const indexRef = ref(db, 'captionIndex');
+
+  onValue(indexRef, (snapshot) => {
+    const i = snapshot.val() ?? 0;
+    const line = CAPTIONS[i] ?? '';
+
+    dot.classList.add('live');
+    statusText.textContent = 'live';
+
+    captionEl.classList.add('flash');
+    setTimeout(() => {
+      captionEl.textContent = line || '';
+      captionEl.classList.remove('flash');
+    }, 150);
+  }, (err) => {
+    dot.classList.remove('live');
+    statusText.textContent = 'disconnected';
+    console.error(err);
+  });
+</script>
+</body>
+</html>
