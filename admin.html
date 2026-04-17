@@ -52,7 +52,7 @@
 
 <main id="admin-app" hidden>
   <div id="counter" class="small">— / —</div>
-  <div id="current">loading…</div>
+  <div id="current">—</div>
   <div id="next-label" class="small">Next</div>
   <div id="next"></div>
   <div class="controls">
@@ -111,6 +111,7 @@
     sessionStorage.setItem(AUTH_KEY, '1');
     authOverlay.style.display = 'none';
     adminApp.hidden = false;
+    render();
   };
 
   const tryUnlock = () => {
@@ -138,8 +139,22 @@
     set(indexRef, Math.max(0, Math.min(captions.length - 1, nextIdx)));
   }
 
-  onValue(captionsRef, (snap) => { captions = captionsFromDb(snap.val()); render(); });
-  onValue(indexRef, (snap) => { idx = snap.val() ?? 0; render(); });
+  const onDenied = (err) => {
+    console.error(err);
+    $('current').textContent = 'Firebase error (check rules / connection).';
+    $('next').textContent = '—';
+  };
+
+  onValue(
+    captionsRef,
+    (snap) => { captions = captionsFromDb(snap.val()); render(); },
+    onDenied
+  );
+  onValue(
+    indexRef,
+    (snap) => { idx = snap.val() ?? 0; render(); },
+    onDenied
+  );
 
   $('btn-next').onclick = () => go(idx + 1);
   $('btn-prev').onclick = () => go(idx - 1);
