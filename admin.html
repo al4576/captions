@@ -210,7 +210,7 @@
 <div id="auth-overlay">
   <div id="auth-card">
     <h2>Admin Access</h2>
-    <p>Enter the admin password to unlock caption controls.</p>
+    <p>Enter the admin password (stored in Firebase at <code>adminPassword</code>, not in this repo).</p>
     <input id="auth-password" type="password" autocomplete="current-password" placeholder="Password">
     <button id="auth-submit">Unlock</button>
     <div id="auth-error"></div>
@@ -232,10 +232,9 @@
 <div id="hint">Space / → = next &nbsp;·&nbsp; ← = prev</div>
 </main>
 
-<script src="./local-secrets.js"></script>
 <script type="module">
   import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
-  import { getDatabase, ref, set, onValue } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
+  import { getDatabase, ref, set, onValue, get } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
 
   const firebaseConfig = {
     apiKey: "AIzaSyAJoPyvEux16Sj2EcwjN2blVxItAQlUBnk",
@@ -259,17 +258,33 @@
   const db = getDatabase(app);
   const indexRef = ref(db, 'captionIndex');
   const captionsRef = ref(db, 'captions');
+  const adminPasswordRef = ref(db, 'adminPassword');
   const authOverlay = document.getElementById('auth-overlay');
   const authPasswordInput = document.getElementById('auth-password');
   const authSubmit = document.getElementById('auth-submit');
   const authError = document.getElementById('auth-error');
   const adminApp = document.getElementById('admin-app');
   const AUTH_FLAG_KEY = 'captions_admin_authed';
-  const ADMIN_PASSWORD = window.CAPTIONS_ADMIN_PASSWORD || '';
 
   let idx = 0;
   let captions = [];
   let unlocked = false;
+  let adminPasswordLoaded = false;
+  let expectedAdminPassword = '';
+
+  get(adminPasswordRef)
+    .then((snap) => {
+      const v = snap.val();
+      expectedAdminPassword = typeof v === 'string' ? v : '';
+      adminPasswordLoaded = true;
+      if (!expectedAdminPassword) {
+        authError.textContent = 'Add a string field adminPassword in Realtime Database (Firebase Console).';
+      }
+    })
+    .catch(() => {
+      adminPasswordLoaded = true;
+      authError.textContent = 'Could not load adminPassword from Firebase.';
+    });
 
   function unlock() {
     unlocked = true;
@@ -279,11 +294,15 @@
   }
 
   function handleUnlockAttempt() {
-    if (!ADMIN_PASSWORD) {
-      authError.textContent = 'Missing admin password config.';
+    if (!adminPasswordLoaded) {
+      authError.textContent = 'Loading…';
       return;
     }
-    if (authPasswordInput.value === ADMIN_PASSWORD) {
+    if (!expectedAdminPassword) {
+      authError.textContent = 'Set adminPassword in Firebase Console.';
+      return;
+    }
+    if (authPasswordInput.value === expectedAdminPassword) {
       authError.textContent = '';
       unlock();
       return;
@@ -336,6 +355,7 @@
   authPasswordInput.focus();
 
   document.addEventListener('keydown', (e) => {
+    if (!unlocked) return;
     if (e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); go(idx + 1); }
     if (e.key === 'ArrowLeft') { e.preventDefault(); go(idx - 1); }
   });
