@@ -4,232 +4,63 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Caption Operator</title>
-<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
 <style>
-  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-
+  * { box-sizing: border-box; margin: 0; padding: 0; }
   :root {
-    --bg: #111;
-    --surface: #1c1c1c;
-    --border: #2e2e2e;
-    --text: #f0ede6;
-    --muted: #666;
-    --accent: #e8c97a;
-    --next-color: rgba(240,237,230,0.35);
+    --bg: #111; --fg: #f0ede6; --dim: #666; --line: #333;
+    --surface: #1a1a1a; --accent: #e8c97a; --next: rgba(240,237,230,.35);
   }
-
-  html, body {
-    height: 100%;
-    background: var(--bg);
-    color: var(--text);
-    font-family: 'DM Sans', sans-serif;
-  }
-
   body {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
     min-height: 100dvh;
-    padding: 2rem 1.5rem;
-    gap: 2rem;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 1rem; padding: 1.5rem;
+    background: var(--bg); color: var(--fg);
+    font: 400 16px/1.45 system-ui, sans-serif;
   }
-
-  #counter {
-    font-size: 0.7rem;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-    color: var(--muted);
-  }
-
+  #admin-app { display: flex; flex-direction: column; align-items: center; gap: .75rem; width: 100%; max-width: 36rem; }
+  .small { font-size: .7rem; letter-spacing: .1em; text-transform: uppercase; color: var(--dim); text-align: center; width: 100%; }
   #current {
-    font-size: clamp(1.4rem, 5vw, 2.2rem);
-    font-weight: 300;
-    text-align: center;
-    line-height: 1.45;
-    max-width: 600px;
-    min-height: 3em;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 1.5rem 2rem;
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    width: 100%;
+    width: 100%; min-height: 4em; padding: 1rem 1.25rem; border: 1px solid var(--line); border-radius: 8px;
+    background: var(--surface); font-size: clamp(1.1rem, 4vw, 1.6rem); font-weight: 300; text-align: center;
+    display: flex; align-items: center; justify-content: center;
   }
+  #next { font-size: .95rem; color: var(--next); text-align: center; min-height: 1.25em; width: 100%; }
+  .controls { display: flex; gap: .75rem; justify-content: center; width: 100%; margin-top: .25rem; }
+  button { font: inherit; border: 0; border-radius: 8px; cursor: pointer; }
+  #btn-prev { width: 3rem; height: 3rem; background: var(--surface); border: 1px solid var(--line); color: var(--fg); font-size: 1.4rem; }
+  #btn-next { background: var(--accent); color: #1a1400; padding: 0 1.25rem; min-height: 3rem; font-weight: 500; }
+  #btn-reset { background: none; border: 1px solid var(--line); color: var(--dim); padding: .35rem .75rem; font-size: .75rem; }
+  #hint { font-size: .65rem; color: var(--dim); text-align: center; }
 
-  #next-label {
-    font-size: 0.65rem;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-    color: var(--muted);
-    margin-bottom: 0.4rem;
-    text-align: center;
-  }
-
-  #next {
-    font-size: 1rem;
-    font-weight: 300;
-    color: var(--next-color);
-    text-align: center;
-    max-width: 600px;
-    width: 100%;
-    min-height: 1.5em;
-    line-height: 1.5;
-  }
-
-  .controls {
-    display: flex;
-    gap: 1rem;
-    align-items: center;
-    margin-top: 1rem;
-  }
-
-  button {
-    font-family: 'DM Sans', sans-serif;
-    font-size: 1rem;
-    font-weight: 400;
-    border: none;
-    border-radius: 10px;
-    cursor: pointer;
-    transition: transform 0.08s, opacity 0.08s;
-    -webkit-tap-highlight-color: transparent;
-    user-select: none;
-  }
-
-  button:active {
-    transform: scale(0.95);
-    opacity: 0.8;
-  }
-
-  #btn-prev {
-    background: var(--surface);
-    border: 1px solid var(--border);
-    color: var(--text);
-    width: 72px;
-    height: 72px;
-    font-size: 1.6rem;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-  }
-
-  #btn-next {
-    background: var(--accent);
-    color: #1a1400;
-    width: 160px;
-    height: 72px;
-    font-size: 1rem;
-    font-weight: 500;
-    letter-spacing: 0.04em;
-  }
-
-  #btn-reset {
-    background: transparent;
-    border: 1px solid var(--border);
-    color: var(--muted);
-    padding: 0.4rem 1rem;
-    font-size: 0.75rem;
-    letter-spacing: 0.06em;
-    margin-top: 1.5rem;
-  }
-
-  #btn-reset:hover { color: var(--text); border-color: #555; }
-
-  #hint {
-    font-size: 0.65rem;
-    color: var(--muted);
-    letter-spacing: 0.06em;
-    text-align: center;
-    margin-top: 0.5rem;
-  }
-
-  #auth-overlay {
-    position: fixed;
-    inset: 0;
-    background: rgba(0, 0, 0, 0.82);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 1.2rem;
-    z-index: 20;
-  }
-
-  #auth-card {
-    width: min(420px, 100%);
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    padding: 1.2rem;
-  }
-
-  #auth-card h2 {
-    font-size: 1rem;
-    font-weight: 500;
-    margin-bottom: 0.7rem;
-  }
-
-  #auth-card p {
-    font-size: 0.85rem;
-    color: var(--muted);
-    line-height: 1.45;
-    margin-bottom: 0.8rem;
-  }
-
-  #auth-password {
-    width: 100%;
-    background: #111;
-    border: 1px solid var(--border);
-    color: var(--text);
-    border-radius: 8px;
-    padding: 0.65rem 0.75rem;
-    font-family: inherit;
-    font-size: 0.95rem;
-    margin-bottom: 0.6rem;
-  }
-
-  #auth-submit {
-    width: 100%;
-    height: 42px;
-    background: var(--accent);
-    color: #1a1400;
-    font-weight: 500;
-  }
-
-  #auth-error {
-    margin-top: 0.55rem;
-    min-height: 1.2em;
-    font-size: 0.8rem;
-    color: #f2a8a8;
-  }
-
+  #auth-overlay { position: fixed; inset: 0; z-index: 10; display: flex; align-items: center; justify-content: center; padding: 1rem; background: rgba(0,0,0,.85); }
+  #auth-card { width: min(22rem, 100%); padding: 1.25rem; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
+  #auth-card h2 { font-size: 1rem; font-weight: 600; margin-bottom: .75rem; }
+  #auth-password { width: 100%; padding: .5rem; margin: 0 0 .5rem; border: 1px solid var(--line); border-radius: 6px; background: #0d0d0d; color: var(--fg); }
+  #auth-submit { width: 100%; padding: .5rem; border-radius: 6px; background: var(--accent); color: #1a1400; font-weight: 600; }
+  #auth-error { margin-top: .5rem; min-height: 1.2em; font-size: .8rem; color: #e99; }
 </style>
 </head>
 <body>
 <div id="auth-overlay">
   <div id="auth-card">
-    <h2>Admin Access</h2>
-    <p>Enter the admin password (stored in Firebase at <code>adminPassword</code>, not in this repo).</p>
+    <h2>Operator Login</h2>
     <input id="auth-password" type="password" autocomplete="current-password" placeholder="Password">
-    <button id="auth-submit">Unlock</button>
+    <button id="auth-submit" type="button">Enter</button>
     <div id="auth-error"></div>
   </div>
 </div>
 
 <main id="admin-app" hidden>
-<div id="counter">— / —</div>
-<div id="current">loading…</div>
-<div id="next-label">Next</div>
-<div id="next"></div>
-
-<div class="controls">
-  <button id="btn-prev" title="Previous (←)">←</button>
-  <button id="btn-next" title="Next (Space / →)">Next →</button>
-</div>
-
-<button id="btn-reset">↺ Reset to start</button>
-<div id="hint">Space / → = next &nbsp;·&nbsp; ← = prev</div>
+  <div id="counter" class="small">— / —</div>
+  <div id="current">loading…</div>
+  <div id="next-label" class="small">Next</div>
+  <div id="next"></div>
+  <div class="controls">
+    <button id="btn-prev" type="button" title="Previous (←)">←</button>
+    <button id="btn-next" type="button" title="Next (Space / →)">Next →</button>
+  </div>
+  <button id="btn-reset" type="button">↺ Reset to start</button>
+  <div id="hint">Space / → = next · ← = prev</div>
 </main>
 
 <script type="module">
@@ -249,13 +80,10 @@
   function captionsFromDb(val) {
     if (val == null) return [];
     if (Array.isArray(val)) return val.map(String);
-    return Object.keys(val)
-      .sort((a, b) => Number(a) - Number(b))
-      .map((k) => String(val[k]));
+    return Object.keys(val).sort((a, b) => +a - +b).map((k) => String(val[k]));
   }
 
-  const app = initializeApp(firebaseConfig);
-  const db = getDatabase(app);
+  const db = getDatabase(initializeApp(firebaseConfig));
   const indexRef = ref(db, 'captionIndex');
   const captionsRef = ref(db, 'captions');
   const adminPasswordRef = ref(db, 'adminPassword');
@@ -264,101 +92,67 @@
   const authSubmit = document.getElementById('auth-submit');
   const authError = document.getElementById('auth-error');
   const adminApp = document.getElementById('admin-app');
-  const AUTH_FLAG_KEY = 'captions_admin_authed';
+  const AUTH_KEY = 'captions_admin_authed';
 
-  let idx = 0;
-  let captions = [];
-  let unlocked = false;
-  let adminPasswordLoaded = false;
-  let expectedAdminPassword = '';
+  let idx = 0, captions = [], unlocked = false, pwdReady = false, expectedPwd = '';
 
-  get(adminPasswordRef)
-    .then((snap) => {
-      const v = snap.val();
-      expectedAdminPassword = typeof v === 'string' ? v : '';
-      adminPasswordLoaded = true;
-      if (!expectedAdminPassword) {
-        authError.textContent = 'Add a string field adminPassword in Realtime Database (Firebase Console).';
-      }
-    })
-    .catch(() => {
-      adminPasswordLoaded = true;
-      authError.textContent = 'Could not load adminPassword from Firebase.';
-    });
+  get(adminPasswordRef).then((snap) => {
+    const v = snap.val();
+    expectedPwd = typeof v === 'string' ? v : '';
+    pwdReady = true;
+    if (!expectedPwd) authError.textContent = 'Add adminPassword string in Realtime Database.';
+  }).catch(() => {
+    pwdReady = true;
+    authError.textContent = 'Could not load adminPassword.';
+  });
 
-  function unlock() {
+  const unlock = () => {
     unlocked = true;
-    sessionStorage.setItem(AUTH_FLAG_KEY, '1');
+    sessionStorage.setItem(AUTH_KEY, '1');
     authOverlay.style.display = 'none';
     adminApp.hidden = false;
-  }
+  };
 
-  function handleUnlockAttempt() {
-    if (!adminPasswordLoaded) {
-      authError.textContent = 'Loading…';
-      return;
-    }
-    if (!expectedAdminPassword) {
-      authError.textContent = 'Set adminPassword in Firebase Console.';
-      return;
-    }
-    if (authPasswordInput.value === expectedAdminPassword) {
-      authError.textContent = '';
-      unlock();
-      return;
-    }
+  const tryUnlock = () => {
+    if (!pwdReady) { authError.textContent = 'Loading…'; return; }
+    if (!expectedPwd) { authError.textContent = 'Set adminPassword in Firebase Console.'; return; }
+    if (authPasswordInput.value === expectedPwd) { authError.textContent = ''; unlock(); return; }
     authError.textContent = 'Incorrect password.';
     authPasswordInput.select();
-  }
+  };
 
-  if (sessionStorage.getItem(AUTH_FLAG_KEY) === '1') {
-    unlock();
-  }
+  if (sessionStorage.getItem(AUTH_KEY) === '1') unlock();
+
+  const $ = (id) => document.getElementById(id);
 
   function render() {
     if (!unlocked) return;
-    const i = idx;
-    const n = captions.length;
-    document.getElementById('counter').textContent = n ? `${i + 1} / ${n}` : '0 / 0';
-    document.getElementById('current').textContent = captions[i] ?? (n ? '' : 'No captions in Firebase. Add a `captions` array in Realtime Database.');
-    document.getElementById('next').textContent = n ? (captions[i + 1] ?? '— end —') : '—';
+    const i = idx, n = captions.length;
+    $('counter').textContent = n ? `${i + 1} / ${n}` : '0 / 0';
+    $('current').textContent = captions[i] ?? (n ? '' : 'No captions in Firebase.');
+    $('next').textContent = n ? (captions[i + 1] ?? '— end —') : '—';
   }
 
   function go(nextIdx) {
-    if (!unlocked) return;
-    const n = captions.length;
-    if (n === 0) return;
-    const i = Math.max(0, Math.min(n - 1, nextIdx));
-    set(indexRef, i);
+    if (!unlocked || !captions.length) return;
+    set(indexRef, Math.max(0, Math.min(captions.length - 1, nextIdx)));
   }
 
-  onValue(captionsRef, (snap) => {
-    captions = captionsFromDb(snap.val());
-    render();
-  });
+  onValue(captionsRef, (snap) => { captions = captionsFromDb(snap.val()); render(); });
+  onValue(indexRef, (snap) => { idx = snap.val() ?? 0; render(); });
 
-  onValue(indexRef, (snap) => {
-    idx = snap.val() ?? 0;
-    render();
-  });
-
-  document.getElementById('btn-next').addEventListener('click', () => go(idx + 1));
-  document.getElementById('btn-prev').addEventListener('click', () => go(idx - 1));
-  document.getElementById('btn-reset').addEventListener('click', () => {
-    if (confirm('Reset to line 1?')) go(0);
-  });
-
-  authSubmit.addEventListener('click', handleUnlockAttempt);
-  authPasswordInput.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter') handleUnlockAttempt();
-  });
+  $('btn-next').onclick = () => go(idx + 1);
+  $('btn-prev').onclick = () => go(idx - 1);
+  $('btn-reset').onclick = () => { if (confirm('Reset to line 1?')) go(0); };
+  authSubmit.onclick = tryUnlock;
+  authPasswordInput.onkeydown = (e) => { if (e.key === 'Enter') tryUnlock(); };
   authPasswordInput.focus();
 
-  document.addEventListener('keydown', (e) => {
+  document.onkeydown = (e) => {
     if (!unlocked) return;
     if (e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); go(idx + 1); }
     if (e.key === 'ArrowLeft') { e.preventDefault(); go(idx - 1); }
-  });
+  };
 </script>
 </body>
 </html>

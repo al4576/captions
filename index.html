@@ -6,76 +6,33 @@
 <title>Captions</title>
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400&display=swap" rel="stylesheet">
 <style>
-  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-
-  :root {
-    --bg: #0a0a0a;
-    --text: #f0ede6;
-    --dim: rgba(240,237,230,0.25);
-  }
-
-  html, body {
-    height: 100%;
-    background: var(--bg);
-    color: var(--text);
-    font-family: 'DM Sans', sans-serif;
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    min-height: 100dvh;
+    display: grid;
+    place-items: center;
+    padding: 2rem;
+    background: #0a0a0a;
+    color: #f0ede6;
+    font: 300 clamp(1.5rem, 6vw, 2.8rem)/1.4 "DM Sans", sans-serif;
     overflow: hidden;
   }
-
-  body {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    padding: 2rem;
-    min-height: 100dvh;
-  }
-
-  #caption {
-    font-size: clamp(1.5rem, 6vw, 2.8rem);
-    font-weight: 300;
-    line-height: 1.4;
-    text-align: center;
-    letter-spacing: 0.01em;
-    max-width: 680px;
-    transition: opacity 0.15s ease;
-  }
-
-  #caption.flash {
-    opacity: 0;
-  }
-
+  #caption { max-width: 680px; text-align: center; transition: opacity .15s; }
+  #caption.flash { opacity: 0; }
   #status {
-    position: fixed;
-    bottom: 1.5rem;
-    right: 1.5rem;
-    font-size: 0.65rem;
-    color: var(--dim);
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
+    position: fixed; bottom: 1.5rem; right: 1.5rem;
+    font: 0.65rem/1 sans-serif; letter-spacing: .08em; text-transform: uppercase; color: rgba(240,237,230,.25);
   }
-
   #dot {
-    display: inline-block;
-    width: 5px;
-    height: 5px;
-    border-radius: 50%;
-    background: var(--dim);
-    margin-right: 5px;
-    vertical-align: middle;
-    transition: background 0.3s;
+    display: inline-block; width: 5px; height: 5px; margin-right: 5px; border-radius: 50%;
+    background: rgba(240,237,230,.25); vertical-align: middle; transition: background .3s;
   }
-
-  #dot.live {
-    background: #4caf7d;
-  }
+  #dot.live { background: #4caf7d; }
 </style>
 </head>
 <body>
-
 <div id="caption">—</div>
 <div id="status"><span id="dot"></span><span id="status-text">connecting</span></div>
-
 <script type="module">
   import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
   import { getDatabase, ref, onValue } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
@@ -93,22 +50,22 @@
   function captionsFromDb(val) {
     if (val == null) return [];
     if (Array.isArray(val)) return val.map(String);
-    return Object.keys(val)
-      .sort((a, b) => Number(a) - Number(b))
-      .map((k) => String(val[k]));
+    return Object.keys(val).sort((a, b) => +a - +b).map((k) => String(val[k]));
   }
 
-  const app = initializeApp(firebaseConfig);
-  const db = getDatabase(app);
+  const db = getDatabase(initializeApp(firebaseConfig));
   const captionEl = document.getElementById('caption');
   const dot = document.getElementById('dot');
   const statusText = document.getElementById('status-text');
-
   const captionsRef = ref(db, 'captions');
   const indexRef = ref(db, 'captionIndex');
+  let captions = [], idx = 0;
 
-  let captions = [];
-  let idx = 0;
+  const fail = (err) => {
+    dot.classList.remove('live');
+    statusText.textContent = 'disconnected';
+    console.error(err);
+  };
 
   function paint() {
     const line = captions[idx] ?? '';
@@ -121,23 +78,8 @@
     }, 150);
   }
 
-  onValue(captionsRef, (snap) => {
-    captions = captionsFromDb(snap.val());
-    paint();
-  }, (err) => {
-    dot.classList.remove('live');
-    statusText.textContent = 'disconnected';
-    console.error(err);
-  });
-
-  onValue(indexRef, (snap) => {
-    idx = snap.val() ?? 0;
-    paint();
-  }, (err) => {
-    dot.classList.remove('live');
-    statusText.textContent = 'disconnected';
-    console.error(err);
-  });
+  onValue(captionsRef, (snap) => { captions = captionsFromDb(snap.val()); paint(); }, fail);
+  onValue(indexRef, (snap) => { idx = snap.val() ?? 0; paint(); }, fail);
 </script>
 </body>
 </html>
