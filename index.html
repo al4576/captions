@@ -53,12 +53,17 @@
     return Object.keys(val).sort((a, b) => +a - +b).map((k) => String(val[k]));
   }
 
+  const params = new URLSearchParams(location.search);
+  const rawShow = params.get('show') || 'default';
+  const showId = /^[a-zA-Z0-9_-]{1,64}$/.test(rawShow) ? rawShow : 'default';
+  const base = `shows/${showId}`;
+
   const db = getDatabase(initializeApp(firebaseConfig));
   const captionEl = document.getElementById('caption');
   const dot = document.getElementById('dot');
   const statusText = document.getElementById('status-text');
-  const captionsRef = ref(db, 'captions');
-  const indexRef = ref(db, 'captionIndex');
+  const captionsRef = ref(db, `${base}/captions`);
+  const indexRef = ref(db, `${base}/captionIndex`);
   let captions = [], idx = 0;
 
   const fail = (err) => {

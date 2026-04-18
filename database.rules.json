@@ -1,0 +1,36 @@
+{
+  "rules": {
+    "adminPassword": {
+      ".read": true,
+      ".write": false,
+      ".validate": "newData.isString() && newData.val().length > 0"
+    },
+    "captions": {
+      ".read": true,
+      ".write": true
+    },
+    "captionIndex": {
+      ".read": true,
+      ".write": true,
+      ".validate": "newData.isNumber() && newData.val() >= 0"
+    },
+    "shows": {
+      "$showId": {
+        "adminPassword": {
+          ".read": true,
+          ".write": false,
+          ".validate": "newData.isString() && newData.val().length > 0"
+        },
+        "captions": {
+          ".read": true,
+          ".write": true
+        },
+        "captionIndex": {
+          ".read": true,
+          ".write": true,
+          ".validate": "newData.isNumber() && newData.val() >= 0"
+        }
+      }
+    }
+  }
+}

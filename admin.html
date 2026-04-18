@@ -44,6 +44,7 @@
 <div id="auth-overlay">
   <div id="auth-card">
     <h2>Operator Login</h2>
+    <p id="auth-show" class="small" style="margin-bottom:.5rem;color:var(--dim);text-transform:none;letter-spacing:0"></p>
     <input id="auth-password" type="password" autocomplete="current-password" placeholder="Password">
     <button id="auth-submit" type="button">Enter</button>
     <div id="auth-error"></div>
@@ -51,6 +52,7 @@
 </div>
 
 <main id="admin-app" hidden>
+  <p id="show-tag" class="small" style="text-transform:none;letter-spacing:0"></p>
   <div id="counter" class="small">— / —</div>
   <div id="current">—</div>
   <div id="next-label" class="small">Next</div>
@@ -83,28 +85,40 @@
     return Object.keys(val).sort((a, b) => +a - +b).map((k) => String(val[k]));
   }
 
+  const params = new URLSearchParams(location.search);
+  const rawShow = params.get('show') || 'default';
+  const showId = /^[a-zA-Z0-9_-]{1,64}$/.test(rawShow) ? rawShow : 'default';
+  const base = `shows/${showId}`;
+
   const db = getDatabase(initializeApp(firebaseConfig));
-  const indexRef = ref(db, 'captionIndex');
-  const captionsRef = ref(db, 'captions');
-  const adminPasswordRef = ref(db, 'adminPassword');
+  const indexRef = ref(db, `${base}/captionIndex`);
+  const captionsRef = ref(db, `${base}/captions`);
+  const adminPasswordShowRef = ref(db, `${base}/adminPassword`);
+  const adminPasswordGlobalRef = ref(db, 'adminPassword');
   const authOverlay = document.getElementById('auth-overlay');
   const authPasswordInput = document.getElementById('auth-password');
   const authSubmit = document.getElementById('auth-submit');
   const authError = document.getElementById('auth-error');
   const adminApp = document.getElementById('admin-app');
-  const AUTH_KEY = 'captions_admin_authed';
+  const AUTH_KEY = `captions_admin_${showId}`;
 
   let idx = 0, captions = [], unlocked = false, pwdReady = false, expectedPwd = '';
 
-  get(adminPasswordRef).then((snap) => {
-    const v = snap.val();
-    expectedPwd = typeof v === 'string' ? v : '';
-    pwdReady = true;
-    if (!expectedPwd) authError.textContent = 'Add adminPassword string in Realtime Database.';
-  }).catch(() => {
-    pwdReady = true;
-    authError.textContent = 'Could not load adminPassword.';
-  });
+  document.getElementById('auth-show').textContent = `Show: ${showId} (change with ?show=… in the URL)`;
+  document.getElementById('show-tag').textContent = `Show: ${showId}`;
+
+  Promise.all([get(adminPasswordShowRef), get(adminPasswordGlobalRef)])
+    .then(([showSnap, globalSnap]) => {
+      const a = showSnap.val();
+      const b = globalSnap.val();
+      expectedPwd = typeof a === 'string' && a ? a : (typeof b === 'string' ? b : '');
+      pwdReady = true;
+      if (!expectedPwd) authError.textContent = 'Add adminPassword under this show or at root adminPassword.';
+    })
+    .catch(() => {
+      pwdReady = true;
+      authError.textContent = 'Could not load adminPassword.';
+    });
 
   const unlock = () => {
     unlocked = true;
